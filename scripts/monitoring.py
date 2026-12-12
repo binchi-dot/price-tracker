@@ -253,14 +253,23 @@ def build(out=None):
              'retail_months':months,'markets':sorted({market for s in retail['surveys'].values() for market in s['markets'] if not market.startswith('待確認')}),
              'retail_import_audit':retail.get('import_audit',{}),'retail_source_files':retail.get('historical_sources',[]),
              'draft':out.resolve()!=ROOT.resolve(),'source_manifest':manifest}
+    oil_source=DATA/'oil_prices.json'
+    if oil_source.exists():
+        from oil_prices import integrate
+        integrate(payload,json.loads(oil_source.read_text(encoding='utf-8')))
     dump(out/'monitor-data.json',payload)
+    render_pages(payload,out)
+    print(f'Built {len(items)} series, {len(daily)} verified daily quotes, output {out}',flush=True)
+    return payload
+
+def render_pages(payload,out):
+    """Re-render a known snapshot without implying a successful live source refresh."""
     template=(ROOT/'web'/'monitor.html').read_text(encoding='utf-8')
+    template=template.replace('/*OIL_HELPERS*/',(ROOT/'web'/'oil-monitor.js').read_text(encoding='utf-8'))
     # Embedded data supports a local preview without a web server; production also serves JSON for refresh polling.
     template=template.replace('/*DATA*/',json.dumps(payload,ensure_ascii=False,allow_nan=False).replace('<','\\u003c'))
     for route in ('index.html','market.html','trend.html','xiluo.html'):
         (out/route).write_text(template,encoding='utf-8')
-    print(f'Built {len(items)} series, {len(daily)} verified daily quotes, output {out}',flush=True)
-    return payload
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--fetch',action='store_true'); p.add_argument('--start',default='2026-01-01'); p.add_argument('--out'); args=p.parse_args()

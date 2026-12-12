@@ -60,6 +60,6 @@ class MonitoringTests(unittest.TestCase):
         self.assertTrue(p['source_manifest'])
         for item in p['items']:
             if item['kind']=='retail': self.assertNotEqual(item['assessment']['status'],'待查證異常')
-            self.assertEqual(item['unit'],'元／公斤')
+            self.assertEqual(item['unit'],'元／18L桶' if item['kind']=='oil' else '元／公斤')
 
 if __name__=='__main__': unittest.main()

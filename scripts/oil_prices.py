@@ -61,12 +61,40 @@ def validate(data):
         assert row['date_precision'] in ('day','month')
         date.fromisoformat(row['date'] if row['date_precision']=='day' else row['date']+'-01')
 
+def integrate(monitor, data):
+    """Attach brand observations without changing freshness of other source data."""
+    validate(data)
+    monitor['items'] = [i for i in monitor['items'] if i['kind'] != 'oil']
+    for brand in data['brands']:
+        rows = sorted([r for r in data['records'] if r['brand']==brand], key=lambda r:r['date'])
+        monitor['items'].append(dict(id='oil-'+brand, name=brand+' 18L大豆沙拉油',
+            kind='oil', brand=brand, category='沙拉油／食用油', unit='元／18L桶',
+            market='依逐筆通路', source='沙拉油具日期報價及通路觀測',
+            source_url='oil.html', records=rows,
+            points=[{'month':r['date'][:7]} for r in rows],
+            aliases=['沙拉油','18公升','18L',brand],
+            assessment={'status':'價格參考' if rows else '待詢價', 'reason':'按廠牌、通路及日期核對；不混算交易層級。','n':len(rows)},
+            mapping='18L桶裝原價；缺月留白，18公斤及耐炸油不併入。'))
+    monitor['oil'] = data
+    monitor['sources'] = [s for s in monitor['sources'] if s.get('name') != '18L沙拉油廠牌價格']
+    monitor['sources'].append(dict(name='18L沙拉油廠牌價格',url='oil.html',
+        state='已整合；每週五檢查三個通路主商品頁',
+        use='福壽、聯福、大成累積每週標價；其他廠牌及歷史資料依具日期來源補入。原資料日期逐筆保留，不以網站重建日期代替。'))
+    monitor['source_manifest'] = [f for f in monitor['source_manifest'] if f['file']!='data/oil_prices.json']
+    monitor['source_manifest'].append({'file':'data/oil_prices.json','sha256':hashlib.sha256(SOURCE.read_bytes()).hexdigest()})
+    return monitor
+
 def build(data):
     validate(data)
     payload = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
     (ROOT/'oil-data.json').write_text(payload+'\n', encoding='utf-8')
     template = (ROOT/'web'/'oil.html').read_text(encoding='utf-8')
     (ROOT/'oil.html').write_text(template.replace('/*OIL_DATA*/', payload.replace('<','\\u003c')),encoding='utf-8')
+    if (ROOT/'monitor-data.json').exists():
+        from monitoring import render_pages
+        monitor=integrate(json.loads((ROOT/'monitor-data.json').read_text(encoding='utf-8')),data)
+        (ROOT/'monitor-data.json').write_text(json.dumps(monitor,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+        render_pages(monitor,ROOT)
     print('Built oil page:',len(data['records']),'dated quotes')
 
 if __name__ == '__main__':

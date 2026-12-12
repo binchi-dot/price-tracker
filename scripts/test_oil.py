@@ -1,9 +1,19 @@
 import copy
 import json
 import unittest
-from oil_prices import ROOT, parse_merchant, validate
+from oil_prices import ROOT, parse_merchant, validate, integrate
 
 class OilTests(unittest.TestCase):
+    def test_main_page_integration_preserves_other_source_dates(self):
+        d=json.loads((ROOT/'data/oil_prices.json').read_text(encoding='utf-8'))
+        main={'generated_at':'2026-12-04T22:10:17+08:00','items':[{'id':'old','kind':'farm'}],'sources':[],'source_manifest':[]}
+        integrate(main,d); integrate(main,d)
+        self.assertEqual(main['generated_at'],'2026-12-04T22:10:17+08:00')
+        self.assertEqual(len([i for i in main['items'] if i['kind']=='oil']),len(d['brands']))
+        self.assertEqual(len(main['source_manifest']),1)
+        self.assertEqual(len(main['sources']),1)
+        self.assertTrue(all(i['unit']=='元／18L桶' for i in main['items'] if i['kind']=='oil'))
+
     def test_main_product_only(self):
         body='<h5 class="name">大成沙拉油18L</h5><div class="info">$ 990</div><div class="relate"><h5 class="name">福壽沙拉油18L</h5><div class="info">$ 860</div>'
         self.assertEqual(parse_merchant(body,'大成'),990)
