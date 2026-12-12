@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>18公升沙拉油｜廠牌價格與兩年歷史查核</title>
+<style>
+:root{font:16px/1.65 system-ui,'Microsoft JhengHei',sans-serif;color:#162a40;background:#edf2f6}*{box-sizing:border-box}body{margin:0}a{color:#1263bd}header{background:#102b48;color:white;border-bottom:5px solid #34c6a1;padding:24px max(20px,calc((100vw - 1300px)/2))}header h1{font-size:1.6rem;margin:0}header p{color:#c7d7e7}nav{display:flex;gap:14px;flex-wrap:wrap}nav a{color:white}main{max-width:1300px;margin:auto;padding:22px}.panel,.card{padding:20px;background:white;border:1px solid #d6e0e8;border-radius:10px;margin-bottom:18px}h2{font-size:1.25rem;margin-top:0}h3{font-size:1.05rem;margin:0}.note{padding:14px 18px;background:#fff6dc;border-left:5px solid #d99e26;margin-bottom:18px}.muted,small{color:#526779;font-size:.9rem}.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end}label{display:grid;gap:4px}select,input,button{font:inherit;padding:9px;border:1px solid #acbfce;border-radius:6px;background:white;color:inherit}button{cursor:pointer;background:#1263bd;color:white}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{margin:0}.price{font-size:1.8rem;font-weight:700;color:#174a73}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.95rem}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #dce5ed;vertical-align:top}th{background:#edf3f8}td{min-width:90px}.wide{min-width:220px}.chart{width:100%;min-width:680px;height:auto}.chart text{font:14px system-ui;fill:#526779}.chip{display:inline-block;padding:2px 8px;background:#e9f2fb;border-radius:4px;font-size:.9rem}.gap{color:#8c5700}#coverage td{min-width:70px;text-align:center}#coverage th:first-child{text-align:left;min-width:100px}footer{color:#526779;margin:24px 0}summary{cursor:pointer;color:#1263bd}@media(max-width:760px){main{padding:12px}.grid{grid-template-columns:1fr}.panel,.card{padding:14px}.controls label{width:100%}header{padding:20px}header h1{font-size:1.35rem}}@media print{header{color:black;background:white}nav,.controls,button{display:none}.grid{grid-template-columns:repeat(2,1fr)}.scroll{overflow:visible}.card{break-inside:avoid}a{color:black}}
+</style></head><body>
+<header><h1>18 公升沙拉油 · 廠牌價格查核</h1><p>桶裝報價、歷史佐證與資料缺口，按廠牌及交易層級查看</p><nav><a href="index.html">物價監測首頁</a><a href="market.html">傳統市場</a><a href="inspection.html">現場查價填表</a><a href="oil-data.json" download>下載完整資料 JSON</a></nav></header>
+<main><div class="note"><strong>資料期間：<span id="period"></span>；歷史資料仍不完整。</strong><br>這是近兩年查得的價格紀錄，並非每個廠牌都有 24 個月均價。18 公升與 18 公斤、沙拉油與耐炸油分開判讀。頁面觀測日只表示當日看見標價，不能推定此前月份的價格，也不保證即時有貨。</div>
+<section class="panel"><h2>查詢與匯出</h2><div class="controls"><label>廠牌<select id="brand"><option value="">全部廠牌與市場參考</option></select></label><label>交易層級<select id="layer"><option value="">全部層級</option></select></label><label>起日<input type="date" id="start"></label><label>迄日<input type="date" id="end"></label><label>搜尋<input type="search" id="search" placeholder="廠牌、通路或來源"></label><button id="export">匯出目前查詢 CSV</button><button id="print">列印／另存 PDF</button></div><p id="count" aria-live="polite"></p><p class="muted">出廠行情、經銷訪查、個別進貨及通路標價採不同樣本，不能直接相減當作通路利潤，也不能由單一高價推定違法。</p></section>
+<section class="panel"><h2>各廠牌最近一筆可查紀錄</h2><p class="muted">每張卡片均列明資料日期與來源；同廠牌不同通路仍可能有不同價格。</p><div id="brands" class="grid"></div></section>
+<section class="panel"><h2>歷史報價觀測圖</h2><p class="muted">每個點或直線段代表一筆報價／價格區間；不跨缺月連線，不把不同廠牌合成一條趨勢。橫軸為資料日期，縱軸為新臺幣元／18 公升桶。只到月份的資料定位於該月中，精度見明細。</p><div id="charts"></div></section>
+<section class="panel"><h2>近兩年資料涵蓋月份</h2><p class="muted">數字是已蒐集紀錄筆數；「—」表示未查得。2025 年目前僅查得不分廠牌的出廠行情。</p><div class="scroll" id="coverage"></div></section>
+<section class="panel"><h2>逐筆價格與原始來源</h2><div class="scroll"><table><thead><tr><th>日期／性質</th><th>廠牌</th><th>元／18L桶</th><th>元／公升</th><th>交易層級／通路</th><th>來源</th><th>條件與限制</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel"><h2>蒐集方法與待補來源</h2><p>優先採用公開交易明細、政府訪查、具日期的原始新聞報導及商家主商品頁。保留價格日期、報導日期、觀測日期與來源；未公開稅額、運費或最低訂購量時不自行假定。泰山尚未取得可信數字，列出可詢價來源。</p><p>每週五更新會重新檢查吉立食品的福壽、聯福、大成 18L 主商品頁並累積觀測；失敗時保留最後成功日期並顯示失敗。其他歷史資料仍需定期蒐集，沒有宣稱已自動取得所有廠牌。</p><div id="checks"></div><details><summary>查看來源缺口及排除原因</summary><div id="audit"></div></details></section><footer id="updated"></footer></main>
+<script>
+const OIL = {
+  "schema_version": 1,
+  "researched_on": "2026-12-12",
+  "period": {
+    "start": "2024-12-12",
+    "end": "2026-12-12"
+  },
+  "brands": [
+    "美食家",
+    "台糖",
+    "大成",
+    "福壽",
+    "聯福",
+    "泰山",
+    "未分廠牌／市場參考"
+  ],
+  "records": [
+    {
+      "id": "nycu-2024-12-12",
+      "brand": "美食家",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2024-12-12",
+      "date_precision": "day",
+      "date_basis": "出貨日",
+      "price_low": 820,
+      "price_high": 820,
+      "layer": "個別進貨",
+      "seller": "大學公開附件內之餐飲進貨紀錄",
+      "source_url": "https://www.nycu.edu.tw/ga/ch/app/data/doc?detailNo=1321336795975127040&module=nycu0038&type=s#page=8",
+      "source_title": "陽明交大113學年度第2次餐管會附件，第8頁",
+      "note": "逐筆出貨單價；每筆1桶。原始附件影像已人工核對；不是全市場均價。稅額及配送條件未載。",
+      "published_at": null,
+      "observed_at": "2026-12-12",
+      "source_type": "大學公開交易明細"
+    },
+    {
+      "id": "nycu-2024-12-13",
+      "brand": "美食家",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2024-12-13",
+      "date_precision": "day",
+      "date_basis": "出貨日",
+      "price_low": 820,
+      "price_high": 820,
+      "layer": "個別進貨",
+      "seller": "大學公開附件內之餐飲進貨紀錄",
+      "source_url": "https://www.nycu.edu.tw/ga/ch/app/data/doc?detailNo=1321336795975127040&module=nycu0038&type=s#page=8",
+      "source_title": "陽明交大113學年度第2次餐管會附件，第8頁",
+      "note": "逐筆出貨單價；每筆1桶。原始附件影像已人工核對；不是全市場均價。稅額及配送條件未載。",
+      "published_at": null,
+      "observed_at": "2026-12-12",
+      "source_type": "大學公開交易明細"
+    },
+    {
+      "id": "nycu-2024-12-17",
+      "brand": "美食家",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2024-12-17",
+      "date_precision": "day",
+      "date_basis": "出貨日",
+      "price_low": 820,
+      "price_high": 820,
+      "layer": "個別進貨",
+      "seller": "大學公開附件內之餐飲進貨紀錄",
+      "source_url": "https://www.nycu.edu.tw/ga/ch/app/data/doc?detailNo=1321336795975127040&module=nycu0038&type=s#page=8",
+      "source_title": "陽明交大113學年度第2次餐管會附件，第8頁",
+      "note": "逐筆出貨單價；每筆1桶。原始附件影像已人工核對；不是全市場均價。稅額及配送條件未載。",
+      "published_at": null,
+      "observed_at": "2026-12-12",
+      "source_type": "大學公開交易明細"
+    },
+    {
+      "id": "cip-20250110",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2025-01-10",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 800,
+      "price_high": 810,
+      "layer": "出廠行情",
+      "seller": "國內出廠報價／CIP商品行情網",
+      "source_url": "https://ww2.money-link.com.tw/RealtimeNews/NewsContent.aspx?pu=News_0033_2&sn=5706705001",
+      "source_title": "時報新聞：旺季不旺 國內沙拉油僵持",
+      "note": "報導當週價格區間，沒有分廠牌；不當作零售價。",
+      "published_at": "2025-01-10",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "pts-20260405",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-04-05",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 880,
+      "price_high": 880,
+      "layer": "報導售價",
+      "seller": "受訪食品雜糧行",
+      "source_url": "https://news.pts.org.tw/article/802229",
+      "source_title": "公視：中東戰事衝擊沙拉油漲價",
+      "note": "受訪者表示本週由860調至880元；此前860元無確切日期，不補列為歷史日期。",
+      "published_at": "2026-04-05",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "tvbs-june-2026",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-06",
+      "date_precision": "month",
+      "date_basis": "訪查月份",
+      "price_low": 800,
+      "price_high": 860,
+      "layer": "個別進貨",
+      "seller": "報導所述餐飲進貨",
+      "source_url": "https://news.tvbs.com.tw/life/4007391",
+      "source_title": "TVBS：全台油荒！1桶沙拉油飆破千元",
+      "note": "8月14日報導回溯6月底行情；只有月份與區間，品牌未分。",
+      "published_at": "2026-08-14",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "taisugar-20260813",
+      "brand": "台糖",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-08-13",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 915,
+      "price_high": 915,
+      "layer": "報導售價",
+      "seller": "台糖公司受訪所述營業用售價",
+      "source_url": "https://prod.mirrordaily.news/story/79191",
+      "source_title": "鏡報：台糖油32驗合格准賣",
+      "note": "報導載明18公升營業用油915元；非目前售價，隨行情調整。",
+      "published_at": "2026-08-13",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "tvbs-20260814",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-08-14",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 940,
+      "price_high": 1000,
+      "layer": "報導售價",
+      "seller": "報導所述雜糧行及通路",
+      "source_url": "https://news.tvbs.com.tw/life/4007391",
+      "source_title": "TVBS：全台油荒！1桶沙拉油飆破千元",
+      "note": "通路區間，沒有各品牌單價；同文兩品牌混合網拍價1200–1350未拆作單一品牌。",
+      "published_at": "2026-08-14",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "taichung-202608",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-08",
+      "date_precision": "month",
+      "date_basis": "訪查月份",
+      "price_low": 925,
+      "price_high": 925,
+      "layer": "經銷訪查均價",
+      "seller": "臺中市8家主要食用油經銷商",
+      "source_url": "https://www.fds.taichung.gov.tw/1210187/1210197/1210198/nodeCp?nodeId=3409455",
+      "source_title": "臺中市政府：沙拉油供需及價格查核說明",
+      "note": "11月8日公告回述8月18L營業用油均價；樣本未分廠牌，不當作臺南零售均價。",
+      "published_at": "2026-11-08",
+      "observed_at": "2026-12-12",
+      "source_type": "政府訪查公告"
+    },
+    {
+      "id": "taichung-20261108",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-11-08",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 990,
+      "price_high": 990,
+      "layer": "經銷訪查均價",
+      "seller": "臺中市8家主要食用油經銷商",
+      "source_url": "https://www.fds.taichung.gov.tw/1210187/1210197/1210198/nodeCp?nodeId=3409455",
+      "source_title": "臺中市政府：沙拉油供需及價格查核說明",
+      "note": "公告稱目前均價約990元，查核曾於8月及10月進行；精確報價日未載，按公告日期定位。",
+      "published_at": "2026-11-08",
+      "observed_at": "2026-12-12",
+      "source_type": "政府訪查公告"
+    },
+    {
+      "id": "pts-20261204",
+      "brand": "未分廠牌／市場參考",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-12-04",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 1100,
+      "price_high": 1400,
+      "layer": "報導售價",
+      "seller": "公視採訪之餐飲用油通路",
+      "source_url": "https://news.pts.org.tw/article/838693",
+      "source_title": "公視：沙拉油缺貨、價格上漲",
+      "note": "18公升桶裝油行情區間；不是單一廠牌或全臺統計均價。",
+      "published_at": "2026-12-04",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "taisugar-20261208",
+      "brand": "台糖",
+      "product": "大豆沙拉油",
+      "oil_type": "沙拉油",
+      "litres": 18,
+      "date": "2026-12-08",
+      "date_precision": "day",
+      "date_basis": "報導當期",
+      "price_low": 1100,
+      "price_high": 1100,
+      "layer": "報導售價",
+      "seller": "經濟部長受訪以台糖18L為例",
+      "source_url": "https://www.taisounds.com/news/content/89/314181",
+      "source_title": "太報：市售大桶沙拉油漲到1400元？",
+      "note": "受訪者所掌握之台糖18公升價約1100元；不是商家即時可下單價格，稅運及實際通路未詳。",
+      "published_at": "2026-12-08",
+      "observed_at": "2026-12-12",
+      "source_type": "原始新聞報導"
+    },
+    {
+      "id": "gaily-858-2026-12-12",
+      "brand": "福壽",
+      "product": "大豆沙拉油",
+      "litres": 18,
+      "oil_type": "沙拉油",
+      "date": "2026-12-12",
+      "date_precision": "day",
+      "date_basis": "頁面觀測日",
+      "published_at": null,
+      "observed_at": "2026-12-12T12:54:45.622181+08:00",
+      "price_low": 860,
+      "price_high": 860,
+      "layer": "通路標價",
+      "seller": "吉立食品",
+      "source_type": "商家商品頁",
+      "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=858",
+      "source_title": "福壽沙拉油18L｜吉立食品",
+      "note": "頁面標價；商家註明依行情調整，庫存、稅額及成交價請另確認。運費另計，滿額及配送區域條件依商家說明。",
+      "evidence_sha256": "88e2d61df72677ce082b68af75d567e24b460a1d78fd63e370fc8c62a32f5c2f"
+    },
+    {
+      "id": "gaily-859-2026-12-12",
+      "brand": "聯福",
+      "product": "大豆沙拉油",
+      "litres": 18,
+      "oil_type": "沙拉油",
+      "date": "2026-12-12",
+      "date_precision": "day",
+      "date_basis": "頁面觀測日",
+      "published_at": null,
+      "observed_at": "2026-12-12T12:54:45.622181+08:00",
+      "price_low": 870,
+      "price_high": 870,
+      "layer": "通路標價",
+      "seller": "吉立食品",
+      "source_type": "商家商品頁",
+      "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=859",
+      "source_title": "聯福沙拉油18L｜吉立食品",
+      "note": "頁面標價；商家註明依行情調整，庫存、稅額及成交價請另確認。運費另計，滿額及配送區域條件依商家說明。",
+      "evidence_sha256": "48aa06e008688ba1d7c85bc0267024a5afb4cffd6a67e79995dab3a0f8a371f4"
+    },
+    {
+      "id": "gaily-860-2026-12-12",
+      "brand": "大成",
+      "product": "大豆沙拉油",
+      "litres": 18,
+      "oil_type": "沙拉油",
+      "date": "2026-12-12",
+      "date_precision": "day",
+      "date_basis": "頁面觀測日",
+      "published_at": null,
+      "observed_at": "2026-12-12T12:54:45.622181+08:00",
+      "price_low": 990,
+      "price_high": 990,
+      "layer": "通路標價",
+      "seller": "吉立食品",
+      "source_type": "商家商品頁",
+      "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=860",
+      "source_title": "大成沙拉油18L｜吉立食品",
+      "note": "頁面標價；商家註明依行情調整，庫存、稅額及成交價請另確認。運費另計，滿額及配送區域條件依商家說明。",
+      "evidence_sha256": "a31508e1eba6e724419d1038f6fd90f70fc90a46c9583bf1aae6de0d5e574414"
+    }
+  ],
+  "gaps": [
+    {
+      "brand": "泰山",
+      "reason": "18L規格可確認；所查商品頁僅詢價，另一頁99999元為占位標價，均未採為價格。近兩年具日期報價尚待取得。",
+      "url": "https://www.mihome.com.tw/product/%E6%B3%B0%E5%B1%B1_%E6%B2%99%E6%8B%89%E6%B2%B918LWG"
+    }
+  ],
+  "excluded": [
+    {
+      "reason": "台糖官方舊PDF內容是民國102／103年，雖搜尋顯示近期收錄，仍排除近兩年樣本。",
+      "url": "https://www.taisugar.com.tw/upload/UserFiles/News/5419/637479565204893195.pdf"
+    },
+    {
+      "reason": "2023年6月報價單已超出查詢兩年範圍，未納入福壽860元及美食家870元作歷史資料。",
+      "url": "https://www.scribd.com/document/692343491/"
+    },
+    {
+      "reason": "米樂家商品930元僅搜尋索引可見，直接存取為維護頁，未認列為今天有效觀測。",
+      "url": "https://millet-home.com/"
+    },
+    {
+      "reason": "混列沙拉油、耐炸油或多品牌的電商價格，以及6666／9999／99999占位價不採用；無法還原歷史日的比價網不作歷史。",
+      "url": "https://feebee.com.tw/all/%E6%B2%99%E6%8B%89%E6%B2%B918%E5%85%AC%E5%8D%87/"
+    },
+    {
+      "reason": "福壽18公斤官方規格為19.56公升，不等同18公升；本頁未以密度假設換算。",
+      "url": "https://www.fwusow.com.tw/index.php/products/item/959-%E7%A6%8F%E5%A3%BD%E5%A4%A7%E8%B1%86%E6%B2%99%E6%8B%89%E6%B2%B918kg"
+    },
+    {
+      "reason": "經濟部12月7日每桶出廠未逾1100元是上限敘述，非各廠牌實測單價，未當成等於1100的價格點。",
+      "url": "https://www.ida.gov.tw/ctlr?PRO=news.NewsView&id=43470"
+    }
+  ],
+  "merchant_check": {
+    "checked_at": "2026-12-12T12:54:45.622181+08:00",
+    "errors": []
+  },
+  "reviewed_at": "2026-12-12T12:54:45.622181+08:00"
+};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const range=(a,b)=>a===b?a.toLocaleString('zh-TW'):a.toLocaleString('zh-TW')+'–'+b.toLocaleString('zh-TW');
+function day(r){return r.date_precision==='month'?r.date+'-15':r.date}
+function selected(){const q=$('search').value.trim().toLowerCase();return OIL.records.filter(r=>(!$('brand').value||r.brand===$('brand').value)&&(!$('layer').value||r.layer===$('layer').value)&&(!q||[r.brand,r.seller,r.source_title,r.note].join(' ').toLowerCase().includes(q))&&day(r)>=$('start').value&&day(r)<=$('end').value)}
+function chart(rows){
+ const w=1000,h=265,l=70,t=20,b=60,right=32,dates=rows.map(r=>Date.parse(day(r))),lo=Date.parse($('start').value),hi=Math.max(lo+86400000,Date.parse($('end').value));
+ const min=Math.floor(Math.min(...rows.map(r=>r.price_low))*.9/50)*50,max=Math.ceil(Math.max(...rows.map(r=>r.price_high))*1.1/50)*50;
+ const x=d=>l+(d-lo)/(hi-lo)*(w-l-right),y=p=>t+(max-p)/(max-min)*(h-t-b);
+ let s=`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(rows[0].brand)}報價日期及價格"><text x="4" y="15">元／桶</text>`;
+ for(let i=0;i<5;i++){const p=min+(max-min)*i/4,yy=y(p);s+=`<line x1="${l}" x2="${w-right}" y1="${yy}" y2="${yy}" stroke="#e0e7ee"/><text x="${l-10}" y="${yy+5}" text-anchor="end">${p.toFixed(0)}</text>`}
+ for(let i=0;i<6;i++){const d=lo+(hi-lo)*i/5,xx=x(d);s+=`<text x="${xx}" y="${h-25}" text-anchor="middle">${new Date(d).toISOString().slice(0,7)}</text>`}
+ rows.forEach((r,i)=>{const xx=x(dates[i]),a=y(r.price_low),b=y(r.price_high),color={'出廠行情':'#8a521b','經銷訪查均價':'#7655a3','通路標價':'#1263bd','個別進貨':'#087963','報導售價':'#b52937'}[r.layer]||'#1263bd';s+=`<g><title>${esc(r.date+' '+r.brand+' '+r.layer+' '+range(r.price_low,r.price_high)+'元；'+r.note)}</title><line x1="${xx}" x2="${xx}" y1="${a}" y2="${b}" stroke="${color}" stroke-width="4"/><circle cx="${xx}" cy="${(a+b)/2}" r="6" fill="${color}"/></g>`});return s+'</svg>';
+}
+function render(){const rows=selected().sort((a,b)=>day(b).localeCompare(day(a))||a.brand.localeCompare(b.brand));$('count').textContent=`符合 ${rows.length} 筆紀錄；${new Set(rows.map(r=>r.date.slice(0,7))).size} 個有資料月份`;
+ const names=$('brand').value?[$('brand').value]:OIL.brands;
+ $('brands').innerHTML=names.map(brand=>{const r=rows.find(r=>r.brand===brand),pending=OIL.gaps.find(g=>g.brand===brand);return `<article class="card"><h3>${esc(brand)}</h3>${r?`<div class="price">${range(r.price_low,r.price_high)} <small>元／桶</small></div><p><span class="chip">18L · ${esc(r.layer)}</span></p><p>${esc(r.date)} · ${esc(r.date_basis)}<br>${esc(r.seller)}</p><a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">查看價格來源</a><p class="muted">${esc(r.note)}</p>`:`<p class="gap">目前條件未查得數字</p><p class="muted">${esc(pending?.reason||'請調整期間，或補入同規格原始報價。')}</p>${pending?`<a href="${esc(pending.url)}" target="_blank" rel="noopener noreferrer">查看規格／詢價來源</a>`:''}`}</article>`}).join('');
+ $('charts').innerHTML=Array.from(new Set(rows.map(r=>r.brand))).map(brand=>`<h3>${esc(brand)}</h3><div class="scroll">${chart(rows.filter(r=>r.brand===brand))}</div>`).join('')||'<p>此條件無可畫圖資料。</p>';
+ $('rows').innerHTML=rows.map(r=>`<tr><td>${esc(r.date)}<br><small>${esc(r.date_basis)}${r.date_precision==='month'?'（僅月份）':''}<br>報導：${esc(r.published_at||'未載')}<br>觀測：${esc(r.observed_at?.slice(0,10)||OIL.researched_on)}</small></td><td>${esc(r.brand)}</td><td>${range(r.price_low,r.price_high)}</td><td>${range(Number((r.price_low/18).toFixed(2)),Number((r.price_high/18).toFixed(2)))}</td><td>${esc(r.layer)}<br>${esc(r.seller)}</td><td class="wide"><a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">${esc(r.source_title)}</a><br><small>${esc(r.source_type)}</small></td><td class="wide">${esc(r.note)}</td></tr>`).join('');
+ const months=[];let yy=Number(OIL.period.start.slice(0,4)),mm=Number(OIL.period.start.slice(5,7));while(`${yy}-${String(mm).padStart(2,'0')}`<=OIL.period.end.slice(0,7)){months.push(`${yy}-${String(mm).padStart(2,'0')}`);if(++mm===13){mm=1;yy++}}
+ $('coverage').innerHTML='<table><thead><tr><th>廠牌</th>'+months.map(m=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+names.map(n=>'<tr><th>'+esc(n)+'</th>'+months.map(m=>'<td>'+(rows.filter(r=>r.brand===n&&r.date.startsWith(m)).length||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function exportCSV(){const fields=['date','date_precision','date_basis','brand','product','litres','price_low','price_high','layer','seller','published_at','observed_at','source_type','source_url','source_title','note','evidence_sha256'];const cell=v=>{let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};const rows=[['價格日期','日期精度','日期性質','廠牌','品名','公升','最低元每桶','最高元每桶','交易層級','通路','報導日期','觀測時間','來源類型','來源網址','來源標題','條件限制','來源SHA256'],...selected().map(r=>fields.map(f=>r[f]))];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='18公升沙拉油價格查核.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+for(const name of OIL.brands){const o=document.createElement('option');o.value=o.textContent=name;$('brand').append(o)}
+for(const name of new Set(OIL.records.map(r=>r.layer))){const o=document.createElement('option');o.value=o.textContent=name;$('layer').append(o)}
+$('start').value=OIL.period.start;$('end').value=OIL.period.end;$('period').textContent=OIL.period.start+' 至 '+OIL.period.end;
+for(const id of ['brand','layer','start','end'])$(id).addEventListener('change',render);$('search').addEventListener('input',render);$('export').onclick=exportCSV;$('print').onclick=()=>window.print();
+$('updated').textContent='沙拉油資料研究日：'+OIL.researched_on+'；最近通路檢查：'+(OIL.merchant_check?.checked_at||'尚未執行')+'。本區日期獨立於其他行情。';
+$('checks').innerHTML=OIL.merchant_check?.errors?.length?'<p class="gap">本次部分通路檢查失敗，保留前次報價：</p>'+OIL.merchant_check.errors.map(e=>'<p>'+esc(e.brand+'：'+e.reason)+'</p>').join(''):'<p>已接上的三個主商品頁最近一次檢查成功；這不代表全部廠牌已更新或庫存已確認。</p>';
+$('audit').innerHTML=OIL.gaps.map(g=>'<p><strong>'+esc(g.brand)+'</strong>：'+esc(g.reason)+' <a href="'+esc(g.url)+'" target="_blank" rel="noopener noreferrer">來源</a></p>').join('')+OIL.excluded.map(g=>'<p>'+esc(g.reason)+' <a href="'+esc(g.url)+'" target="_blank" rel="noopener noreferrer">查看</a></p>').join('');render();
+</script></body></html>
