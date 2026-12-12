@@ -60,6 +60,7 @@ jobs:
           node scripts/test_monitor_ui.cjs
           node scripts/test_inspection.cjs
           python3 -m unittest discover -s scripts -p test_oil.py
+          python3 -m unittest discover -s scripts -p test_fetch_retry.py
           node scripts/test_oil_ui.cjs
 
       - name: Commit and Push

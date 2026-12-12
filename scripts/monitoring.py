@@ -5,12 +5,14 @@ import hashlib
 import json
 import math
 import re
+import time
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 from zoneinfo import ZoneInfo
 from source_matching import fetch_extra, add_sources, match_items
 
@@ -53,11 +55,20 @@ def dump(path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload,ensure_ascii=False,allow_nan=False),encoding='utf-8')
 
-def request(url):
-    with urlopen(Request(url,headers={'User-Agent':'Tainan-price-monitor/2'}),timeout=60) as response:
-        rows=json.load(response)
-    if not isinstance(rows,list): raise ValueError('API 未回傳資料列')
-    return rows
+def request(url, attempts=3):
+    for attempt in range(attempts):
+        try:
+            with urlopen(Request(url,headers={'User-Agent':'Tainan-price-monitor/2'}),timeout=45) as response:
+                rows=json.load(response)
+            if not isinstance(rows,list): raise ValueError('API 未回傳資料列')
+            return rows
+        except (URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as exc:
+            # Retry transient transport/server errors, not invalid credentials or schemas.
+            if isinstance(exc,HTTPError) and exc.code not in (408,429,500,502,503,504): raise
+            if attempt+1 >= attempts: raise
+            delay=2**(attempt+1)
+            print(f'官方來源暫時無法讀取，{delay} 秒後重試 ({attempt+1}/{attempts})：{url.split("?")[0]}',flush=True)
+            time.sleep(delay)
 
 def fetch(start, end):
     RAW.mkdir(parents=True,exist_ok=True)

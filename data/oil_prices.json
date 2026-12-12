@@ -265,7 +265,7 @@
       "date_precision": "day",
       "date_basis": "頁面觀測日",
       "published_at": null,
-      "observed_at": "2026-12-12T13:07:24.534959+08:00",
+      "observed_at": "2026-12-12T13:36:36.098497+08:00",
       "price_low": 860,
       "price_high": 860,
       "layer": "通路標價",
@@ -286,7 +286,7 @@
       "date_precision": "day",
       "date_basis": "頁面觀測日",
       "published_at": null,
-      "observed_at": "2026-12-12T13:07:24.534959+08:00",
+      "observed_at": "2026-12-12T13:36:36.098497+08:00",
       "price_low": 870,
       "price_high": 870,
       "layer": "通路標價",
@@ -307,7 +307,7 @@
       "date_precision": "day",
       "date_basis": "頁面觀測日",
       "published_at": null,
-      "observed_at": "2026-12-12T13:07:24.534959+08:00",
+      "observed_at": "2026-12-12T13:36:36.098497+08:00",
       "price_low": 990,
       "price_high": 990,
       "layer": "通路標價",
@@ -353,8 +353,8 @@
     }
   ],
   "merchant_check": {
-    "checked_at": "2026-12-12T13:07:24.534959+08:00",
+    "checked_at": "2026-12-12T13:36:36.098497+08:00",
     "errors": []
   },
-  "reviewed_at": "2026-12-12T13:07:24.534959+08:00"
+  "reviewed_at": "2026-12-12T13:36:36.098497+08:00"
 }
