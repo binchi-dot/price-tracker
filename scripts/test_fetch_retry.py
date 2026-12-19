@@ -5,6 +5,10 @@ from urllib.error import URLError, HTTPError
 import monitoring as m
 
 class RetryTests(unittest.TestCase):
+    def setUp(self):
+        env=patch.dict(m.os.environ,{'GITHUB_ACTIONS':'false'})
+        env.start();self.addCleanup(env.stop)
+
     def test_hosted_runner_uses_verified_native_transport(self):
         with patch.dict(m.os.environ,{'GITHUB_ACTIONS':'true'}),patch.object(m.shutil,'which',return_value='/usr/bin/curl'),patch.object(m,'request_curl',return_value=[{'price':7}]) as native,patch.object(m,'urlopen') as old:
             self.assertEqual(m.request('https://data.moa.gov.tw/example'),[{'price':7}])
