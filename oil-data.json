@@ -3,7 +3,7 @@
   "researched_on": "2026-12-12",
   "period": {
     "start": "2024-12-12",
-    "end": "2026-12-12"
+    "end": "2026-12-19"
   },
   "brands": [
     "美食家",
@@ -353,8 +353,24 @@
     }
   ],
   "merchant_check": {
-    "checked_at": "2026-12-12T13:36:36.098497+08:00",
-    "errors": []
+    "checked_at": "2026-12-19T09:59:51.732440+08:00",
+    "errors": [
+      {
+        "brand": "福壽",
+        "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=858",
+        "reason": "品名、18L規格或主商品價格無法核對"
+      },
+      {
+        "brand": "聯福",
+        "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=859",
+        "reason": "品名、18L規格或主商品價格無法核對"
+      },
+      {
+        "brand": "大成",
+        "source_url": "https://gailyshop.com/tw/html/product/show.php?pid=860",
+        "reason": "品名、18L規格或主商品價格無法核對"
+      }
+    ]
   },
-  "reviewed_at": "2026-12-12T13:36:36.098497+08:00"
+  "reviewed_at": "2026-12-19T09:59:51.732440+08:00"
 }
