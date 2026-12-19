@@ -25,7 +25,7 @@ jobs:
           curl=shutil.which('curl.exe') or shutil.which('curl')
           urls=['https://data.moa.gov.tw/Service/OpenData/FromM/FarmTransData.aspx?$top=1','https://data.moa.gov.tw/Service/OpenData/FromM/PoultryTransData.aspx']
           for url in urls:
-              for ipv in ['-4','-6']:
-                  args=[curl,ipv,'--connect-timeout','8','--max-time','15','-sS','-o','NUL' if platform.system()=='Windows' else '/dev/null','-w','HTTP %{http_code}; bytes %{size_download}; total %{time_total}',url]
+              for agent in ['curl','Tainan-price-monitor/2']:
+                  args=[curl,'-4','--connect-timeout','8','--max-time','15','-A',agent,'-sS','-o','NUL' if platform.system()=='Windows' else '/dev/null','-w','HTTP %{http_code}; bytes %{size_download}; total %{time_total}',url]
                   r=subprocess.run(args,capture_output=True,text=True)
-                  print(url,ipv,'exit',r.returncode,r.stdout,r.stderr,flush=True)
+                  print(url,agent,'exit',r.returncode,r.stdout,r.stderr,flush=True)

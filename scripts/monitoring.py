@@ -62,7 +62,7 @@ def request_curl(url):
     """Use the hosted runner's native HTTPS client; certificate checks remain on."""
     result=subprocess.run([shutil.which('curl'),'--fail','--location',
         '--connect-timeout','10','--max-time','90','--silent','--show-error',
-        '--user-agent','Tainan-price-monitor/2','--url',url],capture_output=True,timeout=100)
+        '--url',url],capture_output=True,timeout=100)
     if result.returncode:
         raise URLError('HTTPS client: '+result.stderr.decode('utf-8',errors='replace')[:300])
     return json.loads(result.stdout)
