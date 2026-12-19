@@ -47,7 +47,7 @@ jobs:
 
       - name: 檢查沙拉油通路標價並重建專頁
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') }}" != "true" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]') }}" != "true" ]; then
             python3 scripts/oil_prices.py
           else
             python3 scripts/oil_prices.py --refresh
@@ -64,7 +64,7 @@ jobs:
           node scripts/test_oil_ui.cjs
 
       - name: Commit and Push
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]')
         run: |
           git config user.name "Price Bot"
           git config user.email "bot@taiwan-price.app"

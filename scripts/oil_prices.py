@@ -4,6 +4,9 @@ import hashlib
 import html
 import json
 import re
+import os
+import shutil
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -30,8 +33,13 @@ def refresh(data):
     for brand, pid in MERCHANTS:
         url = 'https://gailyshop.com/tw/html/product/show.php?pid=' + pid
         try:
-            with urlopen(Request(url, headers={'User-Agent':'Mozilla/5.0 price-monitor'}), timeout=30) as res:
-                raw = res.read()
+            if os.environ.get('GITHUB_ACTIONS')=='true' and shutil.which('curl'):
+                result=subprocess.run([shutil.which('curl'),'--fail','--location','--connect-timeout','10','--max-time','45','--silent','--show-error','--url',url],capture_output=True,timeout=55)
+                if result.returncode: raise ValueError('商品頁連線失敗：'+result.stderr.decode('utf-8',errors='replace')[:200])
+                raw=result.stdout
+            else:
+                with urlopen(Request(url, headers={'User-Agent':'Mozilla/5.0 price-monitor'}), timeout=30) as res:
+                    raw = res.read()
             value = parse_merchant(raw.decode('utf-8'), brand)
             row = dict(id='gaily-'+pid+'-'+now.date().isoformat(), brand=brand,
                 product='大豆沙拉油', litres=18, oil_type='沙拉油',
