@@ -6,6 +6,9 @@ import json
 import math
 import re
 import time
+import os
+import shutil
+import subprocess
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -55,14 +58,26 @@ def dump(path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload,ensure_ascii=False,allow_nan=False),encoding='utf-8')
 
+def request_curl(url):
+    """Use the hosted runner's native HTTPS client; certificate checks remain on."""
+    result=subprocess.run([shutil.which('curl'),'--fail','--location',
+        '--connect-timeout','10','--max-time','90','--silent','--show-error',
+        '--user-agent','Tainan-price-monitor/2','--url',url],capture_output=True,timeout=100)
+    if result.returncode:
+        raise URLError('HTTPS client: '+result.stderr.decode('utf-8',errors='replace')[:300])
+    return json.loads(result.stdout)
+
 def request(url, attempts=3):
     for attempt in range(attempts):
         try:
-            with urlopen(Request(url,headers={'User-Agent':'Tainan-price-monitor/2'}),timeout=45) as response:
-                rows=json.load(response)
+            if os.environ.get('GITHUB_ACTIONS')=='true' and shutil.which('curl'):
+                rows=request_curl(url)
+            else:
+                with urlopen(Request(url,headers={'User-Agent':'Tainan-price-monitor/2'}),timeout=45) as response:
+                    rows=json.load(response)
             if not isinstance(rows,list): raise ValueError('API 未回傳資料列')
             return rows
-        except (URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as exc:
+        except (URLError, TimeoutError, ConnectionError, json.JSONDecodeError, subprocess.TimeoutExpired) as exc:
             # Retry transient transport/server errors, not invalid credentials or schemas.
             if isinstance(exc,HTTPError) and exc.code not in (408,429,500,502,503,504): raise
             if attempt+1 >= attempts: raise

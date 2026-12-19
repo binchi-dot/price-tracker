@@ -36,7 +36,7 @@ jobs:
           python-version: '3.10'
 
       - name: 更新網站資料與首頁
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
         run: |
           # 僅依使用者要求跳過 2026-09-25 的一次排程，之後恢復正常週五更新。
           if [ "$(date -u +%F)" = "2026-09-25" ] && [ "${{ github.event_name }}" = "schedule" ]; then
@@ -47,7 +47,7 @@ jobs:
 
       - name: 檢查沙拉油通路標價並重建專頁
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') }}" != "true" ]; then
             python3 scripts/oil_prices.py
           else
             python3 scripts/oil_prices.py --refresh
@@ -64,7 +64,7 @@ jobs:
           node scripts/test_oil_ui.cjs
 
       - name: Commit and Push
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
         run: |
           git config user.name "Price Bot"
           git config user.email "bot@taiwan-price.app"

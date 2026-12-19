@@ -5,6 +5,11 @@ from urllib.error import URLError, HTTPError
 import monitoring as m
 
 class RetryTests(unittest.TestCase):
+    def test_hosted_runner_uses_verified_native_transport(self):
+        with patch.dict(m.os.environ,{'GITHUB_ACTIONS':'true'}),patch.object(m.shutil,'which',return_value='/usr/bin/curl'),patch.object(m,'request_curl',return_value=[{'price':7}]) as native,patch.object(m,'urlopen') as old:
+            self.assertEqual(m.request('https://data.moa.gov.tw/example'),[{'price':7}])
+            native.assert_called_once();old.assert_not_called()
+
     def test_transient_timeout_then_recovery(self):
         with patch.object(m,'urlopen',side_effect=[URLError('timed out'),io.BytesIO(b'[{"price":5}]')]) as get,patch.object(m.time,'sleep') as sleep:
             self.assertEqual(m.request('https://data.moa.gov.tw/example'),[{'price':5}])
