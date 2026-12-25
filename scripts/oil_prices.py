@@ -111,5 +111,5 @@ if __name__ == '__main__':
     if args.refresh:
         data=refresh(data)
         validate(data)
-        SOURCE.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        SOURCE.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
     build(data)
