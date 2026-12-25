@@ -1,0 +1,125 @@
+name: Price deployment worker
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        default: ubuntu-latest
+      allow_failure:
+        type: boolean
+        default: false
+      simulate_failure:
+        type: boolean
+        default: false
+    outputs:
+      published:
+        description: Whether verified pages were published
+        value: ${{ jobs.deploy.outputs.published }}
+
+jobs:
+  deploy:
+    runs-on: ${{ inputs.runner }}
+    continue-on-error: ${{ inputs.allow_failure }}
+    outputs:
+      published: ${{ steps.pages.outcome == 'success' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: price-pages
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 驗證備援接手
+        if: inputs.simulate_failure
+        run: |
+          echo "Controlled failover verification: primary intentionally unavailable."
+          exit 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 安裝跨平台時區資料
+        run: python -m pip install --disable-pip-version-check tzdata
+
+      - name: 檢查官方來源連線
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+        run: |
+          python -c "import sys; sys.path.insert(0,'scripts'); from monitoring import request,FARM; request(FARM+'?\u0024top=1',attempts=2); print('Official API connection verified')"
+
+      - name: 更新網站資料與首頁
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+        run: |
+          # 僅依使用者要求跳過 2026-09-25 的一次排程，之後恢復正常週五更新。
+          if [ "$(date -u +%F)" = "2026-09-25" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "一次性暫停：2026-09-25 不抓取新資料，保留上一版。"
+            exit 0
+          fi
+          python scripts/update_site.py
+
+      - name: 檢查沙拉油通路標價並重建專頁
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]') }}" != "true" ]; then
+            python scripts/oil_prices.py
+          else
+            python scripts/oil_prices.py --refresh
+          fi
+
+      - name: 驗證資料與頁面
+        run: |
+          node scripts/build_inspection.cjs
+          python -m unittest discover -s scripts -p test_monitoring.py
+          node scripts/test_monitor_ui.cjs
+          node scripts/test_inspection.cjs
+          python -m unittest discover -s scripts -p test_oil.py
+          python -m unittest discover -s scripts -p test_fetch_retry.py
+          node scripts/test_oil_ui.cjs
+
+      - name: Commit and Push
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]')
+        run: |
+          git config user.name "Price Bot"
+          git config user.email "bot@taiwan-price.app"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Auto update: $(date +%Y-%m-%d)"
+            git push
+          fi
+
+      - name: 準備公開頁面（不包含原始工作簿及程式）
+        run: |
+          mkdir -p _site
+          cp index.html market.html trend.html xiluo.html monitor-data.json _site/
+          cp oil.html oil-data.json _site/
+          cp inspection.html inspection-tools.js docx.umd.js tesseract.min.js _site/
+          cp LICENSE-docx THIRD_PARTY.md _site/
+          cp -R ocr _site/
+
+      - name: 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上傳網站
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: 發布 GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v4
+

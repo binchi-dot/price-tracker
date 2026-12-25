@@ -60,7 +60,7 @@ def dump(path, payload):
 
 def request_curl(url):
     """Use the hosted runner's native HTTPS client; certificate checks remain on."""
-    result=subprocess.run([shutil.which('curl'),'--fail','--location',
+    result=subprocess.run([shutil.which('curl'),'-4','--fail','--location',
         '--connect-timeout','10','--max-time','90','--silent','--show-error',
         '--url',url],capture_output=True,timeout=100)
     if result.returncode:

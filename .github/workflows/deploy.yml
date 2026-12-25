@@ -1,5 +1,4 @@
 name: 每週物價自動部署
-
 on:
   push:
     branches: [main]
@@ -8,92 +7,47 @@ on:
   workflow_dispatch:
     inputs:
       backfill:
-        description: '補抓 2026 年 8 月起的歷史蔬果行情'
+        description: 補抓歷史蔬果行情
         required: false
         default: false
         type: boolean
-
+      verify_failover:
+        description: 驗證第一台失敗後由備援主機接手
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: write
+  pages: write
+  id-token: write
 jobs:
-  deploy:
+  primary:
+    name: 主要主機
+    uses: ./.github/workflows/price-deploy-run.yml
+    with:
+      runner: ubuntu-latest
+      allow_failure: true
+      simulate_failure: ${{ inputs.verify_failover || false }}
+  fallback:
+    name: 備援主機
+    needs: primary
+    if: ${{ always() && !cancelled() && needs.primary.outputs.published != 'true' }}
+    uses: ./.github/workflows/price-deploy-run.yml
+    with:
+      runner: windows-latest
+  confirm:
+    name: 確認發布結果
+    needs: [primary, fallback]
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    concurrency:
-      group: price-pages
-      cancel-in-progress: false
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-
-      - name: 更新網站資料與首頁
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+      - name: 至少一台完成資料驗證與發布
+        env:
+          PRIMARY_PUBLISHED: ${{ needs.primary.outputs.published }}
+          FALLBACK_PUBLISHED: ${{ needs.fallback.outputs.published }}
         run: |
-          # 僅依使用者要求跳過 2026-09-25 的一次排程，之後恢復正常週五更新。
-          if [ "$(date -u +%F)" = "2026-09-25" ] && [ "${{ github.event_name }}" = "schedule" ]; then
-            echo "一次性暫停：2026-09-25 不抓取新資料，保留上一版。"
-            exit 0
+          if [ "$PRIMARY_PUBLISHED" != "true" ] && [ "$FALLBACK_PUBLISHED" != "true" ]; then
+            echo "::error::兩台更新主機均未完成發布，保留原公開版；請檢查來源連線及測試紀錄。"
+            exit 1
           fi
-          python3 scripts/update_site.py
-
-      - name: 檢查沙拉油通路標價並重建專頁
-        run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]') }}" != "true" ]; then
-            python3 scripts/oil_prices.py
-          else
-            python3 scripts/oil_prices.py --refresh
-          fi
-
-      - name: 驗證資料與頁面
-        run: |
-          node scripts/build_inspection.cjs
-          python3 -m unittest discover -s scripts -p test_monitoring.py
-          node scripts/test_monitor_ui.cjs
-          node scripts/test_inspection.cjs
-          python3 -m unittest discover -s scripts -p test_oil.py
-          python3 -m unittest discover -s scripts -p test_fetch_retry.py
-          node scripts/test_oil_ui.cjs
-
-      - name: Commit and Push
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]')
-        run: |
-          git config user.name "Price Bot"
-          git config user.email "bot@taiwan-price.app"
-          git add -A
-          if git diff --staged --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "Auto update: $(date +%Y-%m-%d)"
-            git push
-          fi
-
-      - name: 準備公開頁面（不包含原始工作簿及程式）
-        run: |
-          mkdir -p _site
-          cp index.html market.html trend.html xiluo.html monitor-data.json _site/
-          cp oil.html oil-data.json _site/
-          cp inspection.html inspection-tools.js docx.umd.js tesseract.min.js _site/
-          cp LICENSE-docx THIRD_PARTY.md _site/
-          cp -R ocr _site/
-
-      - name: 設定 GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: 上傳網站
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
-
-      - name: 發布 GitHub Pages
-        id: pages
-        uses: actions/deploy-pages@v4
-
+          echo "Verified publication completed."
