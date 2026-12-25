@@ -11,6 +11,9 @@ on:
       simulate_failure:
         type: boolean
         default: false
+      snapshot_only:
+        type: boolean
+        default: false
     outputs:
       published:
         description: Whether verified pages were published
@@ -57,12 +60,12 @@ jobs:
         run: python -m pip install --disable-pip-version-check tzdata
 
       - name: 檢查官方來源連線
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+        if: inputs.snapshot_only != true && (github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]'))
         run: |
           python -c "import sys; sys.path.insert(0,'scripts'); from monitoring import request,FARM; request(FARM+'?'+chr(36)+'top=1',attempts=2); print('Official API connection verified')"
 
       - name: 更新網站資料與首頁
-        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
+        if: inputs.snapshot_only != true && (github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]'))
         run: |
           # 僅依使用者要求跳過 2026-09-25 的一次排程，之後恢復正常週五更新。
           if [ "$(date -u +%F)" = "2026-09-25" ] && [ "${{ github.event_name }}" = "schedule" ]; then
@@ -73,11 +76,15 @@ jobs:
 
       - name: 檢查沙拉油通路標價並重建專頁
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]') }}" != "true" ]; then
+          if [ "${{ inputs.snapshot_only }}" = "true" ] || { [ "${{ github.event_name }}" = "push" ] && [ "${{ contains(github.event.head_commit.message, '[refresh-prices]') || contains(github.event.head_commit.message, '[refresh-oil]') }}" != "true" ]; }; then
             python scripts/oil_prices.py
           else
             python scripts/oil_prices.py --refresh
           fi
+
+      - name: 驗證本日補更新資料（備援發布演練）
+        if: inputs.snapshot_only
+        run: python scripts/verify_snapshot.py
 
       - name: 驗證資料與頁面
         run: |
@@ -87,6 +94,7 @@ jobs:
           node scripts/test_inspection.cjs
           python -m unittest discover -s scripts -p test_oil.py
           python -m unittest discover -s scripts -p test_fetch_retry.py
+          python -m unittest discover -s scripts -p test_snapshot.py
           node scripts/test_oil_ui.cjs
 
       - name: Commit and Push

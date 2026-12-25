@@ -35,6 +35,7 @@ jobs:
     uses: ./.github/workflows/price-deploy-run.yml
     with:
       runner: windows-latest
+      snapshot_only: ${{ inputs.verify_failover || false }}
   confirm:
     name: 確認發布結果
     needs: [primary, fallback]
