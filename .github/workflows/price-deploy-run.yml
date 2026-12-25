@@ -59,7 +59,7 @@ jobs:
       - name: 檢查官方來源連線
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
         run: |
-          python -c "import sys; sys.path.insert(0,'scripts'); from monitoring import request,FARM; request(FARM+'?\u0024top=1',attempts=2); print('Official API connection verified')"
+          python -c "import sys; sys.path.insert(0,'scripts'); from monitoring import request,FARM; request(FARM+'?'+chr(36)+'top=1',attempts=2); print('Official API connection verified')"
 
       - name: 更新網站資料與首頁
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh-prices]')
